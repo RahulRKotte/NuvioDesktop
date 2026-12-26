@@ -289,8 +289,8 @@ private fun NativePlayerSurface(
         }
     }
 
-    LaunchedEffect(controller, resizeMode) {
-        controller.setResizeMode(resizeMode)
+    LaunchedEffect(controller, resizeMode, playerControlsState.videoZoomPercent) {
+        controller.setVideoSizing(resizeMode, playerControlsState.videoZoomPercent)
     }
 
     LaunchedEffect(controller, playerControlsState) {

@@ -1197,7 +1197,7 @@ public:
         return std::max(0.0, std::min(kMaxVolumePercent, doubleProperty("volume", 100.0))) / 100.0;
     }
 
-    void setResizeMode(int mode) {
+    void setResizeMode(int mode, double zoom) {
         switch (mode) {
             case 1:
             case 2:
@@ -1216,6 +1216,8 @@ public:
                 setStringProperty("video-unscaled", "no");
                 break;
         }
+        std::lock_guard<std::mutex> lock(mpvMutex);
+        if (mpv) mpvApi().setProperty(mpv, "video-zoom", MPV_FORMAT_DOUBLE, &zoom);
     }
 
     long long durationMs() {
@@ -3089,9 +3091,9 @@ Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_volume(JNIEnv *, j
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_setResizeMode(JNIEnv *, jobject, jlong handle, jint mode) {
+Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_setResizeMode(JNIEnv *, jobject, jlong handle, jint mode, jdouble zoom) {
     auto player = playerFromHandle(handle);
-    if (player) player->setResizeMode(mode);
+    if (player) player->setResizeMode(mode, zoom);
 }
 
 extern "C" JNIEXPORT jstring JNICALL

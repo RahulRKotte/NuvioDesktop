@@ -123,6 +123,7 @@ internal class NativePlayerController(
     private var releaseTimedOut: Boolean = false
     private var terminalReleaseFailure: String? = null
     private var controlsState = PlayerControlsState()
+    private var videoZoomPercent = 100
     private var pictureInPictureActive = false
     @Volatile
     private var currentVolumeLevel = rememberedVolumeLevel.coerceDesktopPlayerVolumeLevel()
@@ -451,7 +452,7 @@ internal class NativePlayerController(
                         DesktopPlayerPictureInPicture.onSurfaceCreated(this)
                         applyRememberedVolume()
                         updateControls(controlsState)
-                        setResizeMode(rememberedResizeMode)
+                        applyResizeMode()
                         if (currentNowPlayingTitle.isNotEmpty() || currentArtworkUrl.isNotEmpty()) {
                             setNowPlayingMetadata(currentNowPlayingTitle, currentNowPlayingSubtitle, currentArtworkUrl)
                         }
@@ -631,8 +632,9 @@ internal class NativePlayerController(
     }
 
     @Synchronized
-    fun setResizeMode(mode: PlayerResizeMode) {
+    fun setVideoSizing(mode: PlayerResizeMode, zoomPercent: Int) {
         rememberedResizeMode = mode
+        videoZoomPercent = zoomPercent
         applyResizeMode()
     }
 
@@ -642,8 +644,11 @@ internal class NativePlayerController(
         applyResizeMode()
     }
 
+    @Synchronized
     private fun applyResizeMode() {
-        val mode = desktopEffectiveResizeMode(rememberedResizeMode, pictureInPictureActive)
+        val zoom = if (pictureInPictureActive) 0.0 else kotlin.math.log2(videoZoomPercent / 100.0)
+        val mode = if (zoom > 0.0) PlayerResizeMode.Fit else
+            desktopEffectiveResizeMode(rememberedResizeMode, pictureInPictureActive)
         handle.takeIf { it != 0L }?.let { current ->
             NativePlayerBridge.setResizeMode(
                 handle = current,
@@ -653,6 +658,7 @@ internal class NativePlayerController(
                     PlayerResizeMode.Zoom -> 2
                     PlayerResizeMode.Stretch -> 3
                 },
+                zoom = zoom,
             )
         }
     }
@@ -1585,6 +1591,8 @@ private fun PlayerControlsState.toControlsJson(isFullscreen: Boolean, onImageRea
         append(',')
         appendJsonField("videoSettingsLabel", videoSettingsLabel)
         append(',')
+        appendJsonField("videoZoomLabel", videoZoomLabel)
+        append(',')
         appendJsonField("playbackErrorTitle", playbackErrorTitle)
         append(',')
         appendJsonField("playbackErrorMessage", playbackErrorMessage)
@@ -1841,6 +1849,8 @@ private fun PlayerControlsState.toControlsJson(isFullscreen: Boolean, onImageRea
         appendJsonField("showSubmitIntro", showSubmitIntro)
         append(',')
         appendJsonField("showVideoSettings", showVideoSettings)
+        append(',')
+        appendJsonField("videoZoomPercent", videoZoomPercent)
         append(',')
         appendJsonField("showSources", showSources)
         append(',')

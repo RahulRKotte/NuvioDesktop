@@ -154,7 +154,7 @@ static jstring javaStringFromNSString(JNIEnv *env, NSString *value) {
 - (double)speed;
 - (void)setVolume:(double)level;
 - (double)volume;
-- (void)setResizeMode:(int)mode;
+- (void)setResizeMode:(int)mode zoom:(double)zoom;
 - (long long)durationMs;
 - (long long)positionMs;
 - (long long)bufferedPositionMs;
@@ -2410,7 +2410,7 @@ static void nuvioMpvWakeup(void *ctx) {
     return fmax(0.0, fmin(kMaxVolumePercent, soft * device / 100.0)) / 100.0;
 }
 
-- (void)setResizeMode:(int)mode {
+- (void)setResizeMode:(int)mode zoom:(double)zoom {
     if (!_mpv) return;
     NSString *panscan = @"0.0";
     NSString *keepAspect = @"yes";
@@ -2431,6 +2431,7 @@ static void nuvioMpvWakeup(void *ctx) {
         [self setStringProperty:"keepaspect" value:keepAspect];
         [self setStringProperty:"panscan" value:panscan];
         [self setStringProperty:"video-unscaled" value:@"no"];
+        mpv_set_property(_mpv, "video-zoom", MPV_FORMAT_DOUBLE, &zoom);
         return;
     }
 
@@ -2442,6 +2443,8 @@ static void nuvioMpvWakeup(void *ctx) {
         mpv_set_property_string(mpv, "keepaspect", keepAspect.UTF8String);
         mpv_set_property_string(mpv, "panscan", panscan.UTF8String);
         mpv_set_property_string(mpv, "video-unscaled", "no");
+        double videoZoom = zoom;
+        mpv_set_property(mpv, "video-zoom", MPV_FORMAT_DOUBLE, &videoZoom);
     });
 }
 
@@ -3789,12 +3792,13 @@ Java_com_nuvio_app_features_player_desktop_NativePlayerBridge_setResizeMode(
     JNIEnv * /* env */,
     jobject /* bridge */,
     jlong handle,
-    jint mode
+    jint mode,
+    jdouble zoom
 ) {
     if (handle == 0) return;
     MpvWebPlayer *player = (__bridge MpvWebPlayer *)(void *)(intptr_t)handle;
     runOnMainAsync(^{
-        [player setResizeMode:(int)mode];
+        [player setResizeMode:(int)mode zoom:zoom];
     });
 }
 

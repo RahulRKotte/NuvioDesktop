@@ -42,7 +42,8 @@ const audioLabel = document.getElementById("audioLabel");
 const sourcesLabel = document.getElementById("sourcesLabel");
 const episodesLabel = document.getElementById("episodesLabel");
 const submitIntroButton = document.getElementById("submitIntroButton");
-const videoSettingsButton = document.getElementById("videoSettingsButton");
+const videoZoomButton = document.getElementById("videoZoomButton");
+const videoZoomButtonLabel = document.getElementById("videoZoomButtonLabel");
 const backButton = document.getElementById("backButton");
 const openingOverlay = document.getElementById("openingOverlay");
 const openingArtwork = document.getElementById("openingArtwork");
@@ -92,6 +93,9 @@ const chapterList = document.getElementById("chapterList");
 const audioModal = document.getElementById("audioModal");
 const subtitleModal = document.getElementById("subtitleModal");
 const speedModal = document.getElementById("speedModal");
+const videoSettingsModal = document.getElementById("videoSettingsModal");
+const videoZoomSlider = document.getElementById("videoZoomSlider");
+const videoZoomValue = document.getElementById("videoZoomValue");
 const speedOptionList = document.getElementById("speedOptionList");
 const speedPanelTitle = document.getElementById("speedPanelTitle");
 const audioPanelTitle = document.getElementById("audioPanelTitle");
@@ -1066,6 +1070,7 @@ const modalByName = {
   audio: audioModal,
   subtitles: subtitleModal,
   speed: speedModal,
+  videoSettings: videoSettingsModal,
   sources: sourceModal,
   episodes: episodesModal,
   chapters: chaptersModal,
@@ -1139,6 +1144,11 @@ const openPlayerModal = modal => {
   if (activeModal === "party" && modal !== "party") onPartyModalClosed();
   if (modal === "party" && activeModal !== "party") onPartyModalOpened();
   activeModal = modal;
+  if (modal === "videoSettings") {
+    setTextContent(document.getElementById("videoZoomLabel"), state.videoZoomLabel || "Video zoom");
+    videoZoomSlider.value = state.videoZoomPercent ?? 100;
+    updateVideoZoomLabel();
+  }
   if (modal === "submitIntro") {
     const contentKey = state.submitIntroContentKey || "";
     if (submitIntroDraft.contentKey !== contentKey) {
@@ -2821,6 +2831,7 @@ const renderChrome = () => {
   if (!state.isInPip && isPipLocked) setPipLocked(false);
   root.classList.toggle("chrome-hidden", Boolean(showError || !state.controlsVisible));
   root.classList.toggle("modal-open", Boolean(activeModal));
+  root.classList.toggle("video-zoom-open", activeModal === "videoSettings");
   root.classList.toggle("info-open", activeModal === "streamInfo");
   root.classList.toggle("source-visible", Boolean(!showError && !isPlaying && !state.isLoading && (state.streamTitle || state.providerName)));
   root.classList.toggle("cursor-hidden", !showError && !state.controlsVisible && !activeModal);
@@ -2863,7 +2874,8 @@ const renderChrome = () => {
   setAttr(externalPlayerButton, "aria-label", state.externalPlayerLabel);
   setAttr(externalPlayerButton, "title", state.externalPlayerLabel);
   setVisible(submitIntroButton, Boolean(state.showSubmitIntro));
-  setVisible(videoSettingsButton, Boolean(state.showVideoSettings));
+  setVisible(videoZoomButton, Boolean(state.showVideoSettings && !state.isInPip));
+  setAttr(videoZoomButton, "aria-expanded", String(activeModal === "videoSettings"));
   setVisible(sourcesButton, Boolean(state.showSources));
   setVisible(episodesButton, Boolean(state.showEpisodes));
   const hasChapters = Array.isArray(state.chapters) && state.chapters.length > 0;
@@ -2896,7 +2908,8 @@ const renderChrome = () => {
   syncFullscreenButtons();
   setAttr(backButton, "aria-label", state.closeLabel || "Close player");
   setAttr(submitIntroButton, "aria-label", state.submitIntroLabel || "Submit Intro");
-  setAttr(videoSettingsButton, "aria-label", state.videoSettingsLabel || "Video settings");
+  setTextContent(videoZoomButtonLabel, state.videoZoomLabel || "Video zoom");
+  setActionButtonLabel("videoSettings", state.videoZoomLabel || "Video zoom");
   setProgress(positionMs, durationMs, bufferedPositionMs);
   if (showError) {
     skipPrompt.classList.remove("visible", "show-progress");
@@ -3248,6 +3261,25 @@ window.addEventListener("blur", () => {
   }
 });
 
+const updateVideoZoomLabel = () => {
+  const label = `${videoZoomSlider.value}%`;
+  videoZoomValue.textContent = label;
+  videoZoomSlider.setAttribute("aria-valuetext", label);
+};
+
+videoZoomSlider.addEventListener("input", () => {
+  const percent = videoZoomSlider.valueAsNumber;
+  updateVideoZoomLabel();
+  send("videoZoomChange", percent);
+});
+
+// Keep the range input’s arrow keys available for adjusting zoom.
+videoZoomSlider.addEventListener("keydown", event => {
+  if (event.key.startsWith("Arrow") || event.key === "Home" || event.key === "End") {
+    event.stopPropagation();
+  }
+});
+
 document.querySelectorAll("[data-command]").forEach(button => {
   button.addEventListener("click", event => {
     event.stopPropagation();
@@ -3270,6 +3302,11 @@ document.querySelectorAll("[data-command]").forEach(button => {
     }
     if (command === "subtitles") {
       openPlayerModal("subtitles");
+      return;
+    }
+    if (command === "videoSettings") {
+      openPlayerModal("videoSettings");
+      videoZoomSlider.focus();
       return;
     }
     if (command === "speed") {

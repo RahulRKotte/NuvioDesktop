@@ -368,6 +368,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
         unlockLabel = stringResource(Res.string.compose_player_unlock_controls),
         submitIntroLabel = stringResource(Res.string.submit_intro_action),
         videoSettingsLabel = stringResource(Res.string.player_action_video_settings),
+        videoZoomLabel = stringResource(Res.string.player_video_zoom),
         tapToUnlockLabel = stringResource(Res.string.compose_player_tap_to_unlock),
         pipLabel = stringResource(Res.string.compose_player_picture_in_picture),
         pipPlaceholderTitle = stringResource(Res.string.compose_player_pip_placeholder_title),
@@ -478,7 +479,8 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             playerSettingsUiState.introSubmitEnabled &&
             playerSettingsUiState.introDbApiKey.isNotBlank() &&
             !activeSubmitIntroImdbId().isNullOrBlank(),
-        showVideoSettings = isIos,
+        showVideoSettings = isIos || isDesktop,
+        videoZoomPercent = videoZoomPercent,
         showSources = activeVideoId != null,
         showEpisodes = isSeries,
         showExternalPlayer = if (isDesktop) canOpenExternalPlayer() else args.onOpenInExternalPlayer != null,
@@ -1142,6 +1144,10 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
         "setPlaybackSpeed" -> {
             if (!isPartySynced) return false
             selectPlaybackSpeed(value.toFloat())
+        }
+        "videoZoomChange" -> {
+            if (!isDesktop || !value.isFinite()) return false
+            videoZoomPercent = value.toInt().coerceIn(100, 200)
         }
         "streamInfo" -> refreshStreamInfo()
         "selectChapter" -> {

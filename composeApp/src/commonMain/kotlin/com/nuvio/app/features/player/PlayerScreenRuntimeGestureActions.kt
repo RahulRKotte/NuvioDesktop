@@ -354,6 +354,7 @@ private fun PlayerScreenRuntime.handleDoubleTapSeek(
 }
 
 internal fun PlayerScreenRuntime.cycleResizeMode() {
+    videoZoomPercent = 100
     val nextMode = resizeMode.next()
     resizeMode = nextMode
     lastSyncedSettingsResizeMode = nextMode

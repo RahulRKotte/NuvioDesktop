@@ -2311,7 +2311,7 @@ JNIEXPORT jfloat JNICALL NP(speed)(JNIEnv *, jobject, jlong handle) {
     return static_cast<jfloat>(mpvGetDouble(p->mpv, "speed"));
 }
 
-JNIEXPORT void JNICALL NP(setResizeMode)(JNIEnv *, jobject, jlong handle, jint mode) {
+JNIEXPORT void JNICALL NP(setResizeMode)(JNIEnv *, jobject, jlong handle, jint mode, jdouble zoom) {
     Player *p = asPlayer(handle);
     if (!p) return;
     // 0 fit, 1 fill, 2 zoom, 3 stretch
@@ -2327,6 +2327,7 @@ JNIEXPORT void JNICALL NP(setResizeMode)(JNIEnv *, jobject, jlong handle, jint m
                  mpv_set_property_string(p->mpv, "panscan", "0.0");
                  mpv_set_property_string(p->mpv, "video-unscaled", "no"); break;
     }
+    mpv_set_property(p->mpv, "video-zoom", MPV_FORMAT_DOUBLE, &zoom);
 }
 
 // ---- tracks & subtitles (mpv properties) --------------------------------
