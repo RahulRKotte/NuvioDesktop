@@ -2289,6 +2289,10 @@ button:disabled {
   cursor: pointer;
 }
 
+#videoZoomReset {
+  justify-self: start;
+}
+
 .track-header-row {
   display: flex;
   align-items: center;

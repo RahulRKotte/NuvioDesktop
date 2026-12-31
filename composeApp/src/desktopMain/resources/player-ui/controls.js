@@ -3273,6 +3273,12 @@ videoZoomSlider.addEventListener("input", () => {
   send("videoZoomChange", percent);
 });
 
+document.getElementById("videoZoomReset").addEventListener("click", () => {
+  videoZoomSlider.value = 100;
+  updateVideoZoomLabel();
+  send("videoZoomReset");
+});
+
 // Keep the range input’s arrow keys available for adjusting zoom.
 videoZoomSlider.addEventListener("keydown", event => {
   if (event.key.startsWith("Arrow") || event.key === "Home" || event.key === "End") {

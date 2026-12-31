@@ -1149,6 +1149,11 @@ internal fun PlayerScreenRuntime.handlePlayerControlsEvent(type: String, value: 
             if (!isDesktop || !value.isFinite()) return false
             videoZoomPercent = value.toInt().coerceIn(100, 200)
         }
+        "videoZoomReset" -> {
+            if (!isDesktop) return false
+            videoZoomPercent = 100
+            resizeMode = PlayerResizeMode.Fit
+        }
         "streamInfo" -> refreshStreamInfo()
         "selectChapter" -> {
             selectChapter(value.toInt())
